@@ -14,19 +14,25 @@
   const snapshot = await window.loadDefenseData();
   if (!Array.isArray(snapshot.items) || !snapshot.items.length) throw Error("Некоректний формат даних.");
   const kyivDate = new Intl.DateTimeFormat("uk-UA",{timeZone:"Europe/Kyiv",dateStyle:"long"});
-  const dateParts = new Intl.DateTimeFormat("en-CA",{
-    timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit"
-  }).formatToParts(new Date());
-  const part = name => dateParts.find(value => value.type === name).value;
-  const today = [part("year"),part("month"),part("day")].join("-");
+  const kyivClock = new Intl.DateTimeFormat("en-GB",{
+    timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit",
+    hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+  });
+  function kyivMinute(now = new Date()) {
+    const parts = Object.fromEntries(kyivClock.formatToParts(now).map(p => [p.type,p.value]));
+    return parts.year+"-"+parts.month+"-"+parts.day+"T"+parts.hour+":"+parts.minute;
+  }
+  function scheduledMinute(item) {
+    const time = String(item.time || "").trim();
+    const valid = /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(time);
+    return item.date+"T"+(valid ? time.padStart(5,"0") : "24:00");
+  }
   const verifiedSpecialties = {"https://nubip.edu.ua/zakhyst-dysertatsiyi-ivanovoyi-iryny-yevhenivny-na-temu-naukovi-osnovy-protsesiv-okholodzhennya":"05.18.12 Процеси та обладнання харчових, мікробіологічних та фармацевтичних виробництв","https://nubip.edu.ua/zakhyst-dysertatsiyi-vakulenka-vitaliya-leonidovycha-na-temu-rehulyuvannya-ahrarnoho-rynku-v":"08.00.03 Економіка та управління національним господарством","https://nubip.edu.ua/zakhyst-dysertatsiyi-bilyak-yuliyi-viktorivny-na-temu-finansova-bezpeka-subyektiv-hospodaryuvannya":"08.00.08 Гроші, фінанси і кредит","https://nubip.edu.ua/zakhyst-dysertatsiyi-shevchenka-oleksandra-viktorovycha-na-temu-ekoloho-ekonomichni-zasady":"08.00.06 Економіка природокористування та охорони навколишнього середовища","https://nubip.edu.ua/zakhyst-dysertatsiyi-holodnyka-yuriya-andriyovycha-na-temu-administratyvno-pravove-zabezpechennya":"12.00.07 Адміністративне право і процес; фінансове право; інформаційне право","https://nubip.edu.ua/zakhyst-dysertatsiyi-yaremenko-oksany-anatoliyivny-na-temu-obgruntuvannya-biotekhnolohichnoho":"03.00.20 Біотехнологія","https://nubip.edu.ua/zakhyst-dysertatsiyi-bohuta-oleha-mykhaylovycha-na-temu-informatsiyna-tekhnolohiya-upravlinnya":"F3 Комп’ютерні науки","https://nubip.edu.ua/zakhyst-dysertatsiyi-svystunova-yuriya-viktorovycha-na-temu-produktyvnist-kukurudzy-na-zerno":"06.01.09 Рослинництво","https://nubip.edu.ua/zakhyst-dysertatsiyi-vasylenko-oleny-hryhorivny-na-temu-finansovyy-mekhanizm-zastosuvannya":"D2 Фінанси, банківська справа, страхування та фондовий ринок","https://nubip.edu.ua/zakhyst-dysertatsiyi-tsvyakha-oleha-mykolayovycha-na-temu-formuvannya-finansovoho-mekhanizmu":"08.00.06 Економіка природокористування та охорони навколишнього середовища","https://nubip.edu.ua/zakhyst-dysertatsiyi-burdika-vladyslava-ihorovycha-na-temu-administratyvna-vidpovidalnist-za":"12.00.07 Адміністративне право і процес; фінансове право; інформаційне право","https://nubip.edu.ua/zakhyst-dysertatsiyi-kinakh-yany-valeriyivny-na-temu-administratyvno-pravovi-zasady-realizatsiyi":"12.00.07 Адміністративне право і процес; фінансове право; інформаційне право","https://nubip.edu.ua/zakhyst-dysertatsiyi-chernyavskoho-ivana-yuriyovycha-na-temu-rozvytok-intelektualnoho-kapitalu":"08.00.04 Економіка та управління підприємствами (за видами економічної діяльності)","https://nubip.edu.ua/zakhyst-dysertatsiyi-parenyuk-oleny-yuriyivny-na-temu-kompleksna-otsinka-mikrobiomiv-zabrudnenykh":"03.00.01 Радіобіологія","https://nubip.edu.ua/zakhyst-dysertatsiyi-holyaky-dmytriya-mykolayovycha-na-temu-prostorove-i-temporalne-otsinyuvannya":"03.00.01 Радіобіологія"};
   const data = snapshot.items.map(item => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(item?.date)) throw Error("Некоректна дата захисту.");
     const degree = item.degree === "PhD" ? "Доктор філософії" : item.degree || "Не вказано";
     const specialty = String(item.specialty || verifiedSpecialties[item.url] || "").trim() || "Не вказано";
-    const counts = [0,0];
-    counts[item.date < today ? 0 : 1] = 1;
-    return [item.date.slice(0,7),degree,specialty,...counts];
+    return [item.date.slice(0,7),degree,specialty,scheduledMinute(item)];
   });
   const updated = new Date(snapshot.updated_at);
   q("[data-as-of]").textContent = Number.isFinite(updated.getTime()) ? "Дані оновлено "+kyivDate.format(updated) : "";
@@ -201,12 +207,16 @@
     }
     target.replaceChildren(ring,legend);
   }
+  let nextChange;
   function render() {
+    const now = kyivMinute();
+    nextChange = data.reduce((next,row) => row[3] > now && row[3] < next ? row[3] : next,"9999");
     const byYear = new Map();
     const byFaculty = new Map();
     const bySpecialty = new Map();
     const totals = [0,0];
-    for (const [value,unit,program,...counts] of data) {
+    for (const [value,unit,program,start] of data) {
+      const counts = start <= now ? [1,0] : [0,1];
       if ((year.value && String(value) !== year.value) || (faculty.value && unit !== faculty.value)
           || (specialty.value && program !== specialty.value)) continue;
       const selected = counts.map((n,i) => status.value && String(i) !== status.value ? 0 : n);
@@ -266,6 +276,11 @@
     if (value && [...select.options].some(option => option.value === value)) select.value = value;
   }
   render();
+  function refreshStatuses() {
+    if (!document.hidden && kyivMinute() >= nextChange) render();
+  }
+  document.addEventListener("visibilitychange",refreshStatuses);
+  setInterval(refreshStatuses,15000);
   setInterval(async () => {
     if (document.hidden) return;
     try {
