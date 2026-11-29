@@ -35,7 +35,7 @@
 .site-link:hover{background:#10478e}.site-link:focus-visible{outline:3px solid #71b5e8;outline-offset:3px}
 .site-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;overflow-x:auto}
 .site-links .site-link{flex:none;margin-bottom:0;white-space:nowrap}
-.site-links .site-link:first-child{flex-grow:1;justify-content:center}
+.site-links .site-link:first-child{flex-grow:1}
 .site-links .site-link:last-child{margin-inline-start:auto}
 #nubip-defenses-2026 .viz-stat{background:#e4efff;border-color:#c3d9f5}
 #nubip-defenses-2026 .viz-stat-value{color:#124b95}
