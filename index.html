@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://boiarchukserhii-svg.github.io; base-uri 'none'; object-src 'none'">
-<title>Захисти дисертацій НУБіП України (2026)</title>
+<title>Захисти дисертацій НУБіП України</title>
 <link rel="stylesheet" href="./dashboard.css?v=5cce0aa">
 <script src="./data-source.js" defer></script>
-<script src="./dashboard.js" defer></script>
+<script src="./dashboard.js?v=year-filter" defer></script>
 </head>
 <body><main>
 <nav class="site-links" aria-label="Пов’язані сторінки">
@@ -16,9 +16,12 @@
 </nav>
 <p id="dashboard-loading" role="status">Завантажуємо дані захистів…</p>
 <section hidden id="nubip-defenses-2026" aria-label="Захисти дисертацій НУБіП">
-  <h1>Захисти дисертацій НУБіП України (2026)</h1>
+  <h1>Захисти дисертацій НУБіП України</h1>
   <p class="text-small text-muted" data-as-of></p>
   <div class="viz-controls">
+    <label class="form-label">Календарний рік
+      <select class="form-select" data-calendar-year></select>
+    </label>
     <label class="form-label">Місяць захисту
       <select class="form-select" data-year><option value="">Усі місяці</option></select>
     </label>
