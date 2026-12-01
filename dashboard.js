@@ -1,7 +1,8 @@
 (async () => {
   const root = document.getElementById("nubip-defenses-2026");
   const q = selector => root.querySelector(selector);
-  const year = q("[data-year]");
+  const year = q("[data-calendar-year]");
+  const month = q("[data-year]");
   const faculty = q("[data-faculty]");
   const specialty = q("[data-specialty]");
   const status = q("[data-status]");
@@ -37,7 +38,10 @@
   const updated = new Date(snapshot.updated_at);
   q("[data-as-of]").textContent = Number.isFinite(updated.getTime()) ? "Дані оновлено "+kyivDate.format(updated) : "";
 
-  const years = [...new Set(data.map(row => row[0]))].sort();
+  const months = [...new Set(data.map(row => row[0]))].sort();
+  const currentYear = kyivMinute().slice(0,4);
+  const years = [...new Set(months.map(value => value.slice(0,4)))].sort().reverse();
+  const defaultYear = years.includes(currentYear) ? currentYear : years[0];
   const faculties = [...new Set(data.map(row => row[1]))].sort((a,b) => a.localeCompare(b,"uk"));
   const specialtyGroup = value => /^(?:\d{2}\.\d{2}\.\d{2}|\d{6})(?:\s|$)/.test(value) ? 0
     : /^\d{3}(?:\s|$)/.test(value) ? 1 : /^[A-ZА-ЯІЇЄҐ]\d/iu.test(value) ? 2 : 3;
@@ -47,7 +51,14 @@
   const plural = new Intl.PluralRules("uk-UA");
   const defenseLabel = count => ({one:"захист",few:"захисти",many:"захистів"})[plural.select(count)] ?? "захисту";
   const monthName = value => new Intl.DateTimeFormat("uk-UA",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(value+"-01T00:00:00Z"));
-  for (const value of years) year.add(new Option(monthName(value),value));
+  for (const value of years) year.add(new Option(value,value));
+  function updateMonths(selectedMonth = month.value) {
+    month.replaceChildren(new Option("Усі місяці",""));
+    for (const value of months) {
+      if (value.startsWith(year.value+"-")) month.add(new Option(monthName(value),value));
+    }
+    if ([...month.options].some(option => option.value === selectedMonth)) month.value = selectedMonth;
+  }
   for (const value of faculties) faculty.add(new Option(value,value));
   for (const value of specialties) specialty.add(new Option(value,value));
   series.forEach((label,index) => status.add(new Option(label,String(index))));
@@ -60,7 +71,7 @@
     item.append(dot,label);
     q("[data-legend]").append(item);
   });
-  const rows = new Map(years.map(value => {
+  const rows = new Map(months.map(value => {
     const row = document.createElement("div");
     row.className = "cohort-row";
     row.setAttribute("role","listitem");
@@ -217,7 +228,8 @@
     const totals = [0,0];
     for (const [value,unit,program,start] of data) {
       const counts = start <= now ? [1,0] : [0,1];
-      if ((year.value && String(value) !== year.value) || (faculty.value && unit !== faculty.value)
+      if (!value.startsWith(year.value+"-") || (month.value && value !== month.value)
+          || (faculty.value && unit !== faculty.value)
           || (specialty.value && program !== specialty.value)) continue;
       const selected = counts.map((n,i) => status.value && String(i) !== status.value ? 0 : n);
       const count = sum(selected);
@@ -251,27 +263,34 @@
     renderDonut("[data-specialty-ranking]",donutGroups(bySpecialty,true));
     specialtyBreakdown = [...bySpecialty].sort(([a,x],[b,y]) => y-x || compareSpecialties(a,b));
     q("[data-open-specialties]").disabled = !specialtyBreakdown.length;
-    const active = [year.value && monthName(year.value),faculty.value,specialty.value,status.value && series[Number(status.value)]].filter(Boolean);
-    q("[data-selection]").textContent = active.length ? "Вибрано · "+active.join(" · ") : "Усі захисти";
-    reset.hidden = !active.length;
+    const active = [month.value && monthName(month.value),faculty.value,specialty.value,status.value && series[Number(status.value)]].filter(Boolean);
+    q("[data-selection]").textContent = [year.value+" рік",...active].join(" · ");
+    reset.hidden = !active.length && year.value === defaultYear;
     q("[data-announcement]").textContent = "Усього захистів " + sum(totals) + ". " + series.map((label,i) => label + " " + totals[i]).join(", ");
   }
+  const filters = [["month",month],["degree",faculty],["specialty",specialty],["period",status]];
   function change() {
-    const params = new URLSearchParams();
-    for (const [name,select] of [["month",year],["degree",faculty],["specialty",specialty],["period",status]]) {
+    const params = new URLSearchParams({year:year.value});
+    for (const [name,select] of filters) {
       if (select.value) params.set(name,select.value);
     }
-    history.replaceState(null,"",location.pathname+(params.size ? "?"+params : ""));
+    history.replaceState(null,"",location.pathname+"?"+params);
     render();
   }
-  for (const select of [year,faculty,specialty,status]) select.addEventListener("change",change);
+  year.addEventListener("change",() => { updateMonths(); change(); });
+  for (const [,select] of filters) select.addEventListener("change",change);
   reset.addEventListener("click",() => {
-    for (const select of [year,faculty,specialty,status]) select.value = "";
+    year.value = defaultYear;
+    for (const [,select] of filters) select.value = "";
+    updateMonths();
     change();
     year.focus();
   });
   const params = new URLSearchParams(location.search);
-  for (const [name,select] of [["month",year],["degree",faculty],["specialty",specialty],["period",status]]) {
+  const requestedYear = params.get("year") || params.get("month")?.slice(0,4);
+  year.value = years.includes(requestedYear) ? requestedYear : defaultYear;
+  updateMonths();
+  for (const [name,select] of filters) {
     const value = name === "period" && params.get(name) === "2" ? "1" : params.get(name);
     if (value && [...select.options].some(option => option.value === value)) select.value = value;
   }
