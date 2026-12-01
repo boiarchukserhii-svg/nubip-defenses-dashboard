@@ -16,9 +16,9 @@ window.loadDefenseData = (() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(),4500);
     try {
-      return await read(latest,controller.signal);
+      return await read(published,controller.signal);
     } catch {
-      return await read(published);
+      return await read(latest);
     } finally {
       clearTimeout(timeout);
     }
