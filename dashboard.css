@@ -75,3 +75,7 @@
   #nubip-defenses-2026 .cohort-row .cohort-track{grid-column:1/-1;grid-row:2}
   #nubip-defenses-2026 .cohort-count{grid-column:2;grid-row:1}
 }
+
+@media (min-width: 900px) {
+  #nubip-defenses-2026 .viz-controls { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr) minmax(0, 1fr); }
+}
