@@ -52,10 +52,11 @@
   const defenseLabel = count => ({one:"захист",few:"захисти",many:"захистів"})[plural.select(count)] ?? "захисту";
   const monthName = value => new Intl.DateTimeFormat("uk-UA",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(value+"-01T00:00:00Z"));
   for (const value of years) year.add(new Option(value,value));
+  const monthOnly = new Intl.DateTimeFormat("uk-UA",{month:"long",timeZone:"UTC"});
   function updateMonths(selectedMonth = month.value) {
     month.replaceChildren(new Option("Усі місяці",""));
     for (const value of months) {
-      if (value.startsWith(year.value+"-")) month.add(new Option(monthName(value),value));
+      if (value.startsWith(year.value+"-")) month.add(new Option(monthOnly.format(new Date(value+"-01T00:00:00Z")),value));
     }
     if ([...month.options].some(option => option.value === selectedMonth)) month.value = selectedMonth;
   }
