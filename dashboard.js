@@ -265,7 +265,9 @@
     specialtyBreakdown = [...bySpecialty].sort(([a,x],[b,y]) => y-x || compareSpecialties(a,b));
     q("[data-open-specialties]").disabled = !specialtyBreakdown.length;
     const active = [month.value && monthName(month.value),faculty.value,specialty.value,status.value && series[Number(status.value)]].filter(Boolean);
-    q("[data-selection]").textContent = [year.value+" рік",...active].join(" · ");
+    const selection = q("[data-selection]");
+    selection.textContent = active.join(" · ");
+    selection.hidden = !active.length;
     reset.hidden = !active.length && year.value === defaultYear;
     q("[data-announcement]").textContent = "Усього захистів " + sum(totals) + ". " + series.map((label,i) => label + " " + totals[i]).join(", ");
   }
