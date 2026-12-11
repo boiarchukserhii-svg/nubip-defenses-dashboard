@@ -12,7 +12,7 @@ window.loadDefenseData = (() => {
     return data;
   }
 
-  return async () => {
+  async function readFeed() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(),4500);
     try {
@@ -22,5 +22,9 @@ window.loadDefenseData = (() => {
     } finally {
       clearTimeout(timeout);
     }
+  }
+  return async () => {
+    const [data,withdrawn]=await Promise.all([readFeed(),window.defenseWithdrawals.load()]);
+    return {...data,items:data.items.filter(item=>!window.defenseWithdrawals.contains(withdrawn,item))};
   };
 })();
