@@ -303,13 +303,23 @@
   }
   document.addEventListener("visibilitychange",refreshStatuses);
   setInterval(refreshStatuses,15000);
-  setInterval(async () => {
-    if (document.hidden) return;
+  const initialData = JSON.stringify([snapshot.updated_at,snapshot.items]);
+  let checkingData = false;
+  async function refreshData() {
+    if (document.hidden || checkingData) return;
+    checkingData = true;
     try {
       const next = await window.loadDefenseData();
-      if (Date.parse(next.updated_at) > Date.parse(snapshot.updated_at)) location.reload();
-    } catch {}
-  },7*24*60*60*1000);
+      if (JSON.stringify([next.updated_at,next.items]) !== initialData) location.reload();
+    } catch {
+      // Keep the last successful view visible during a temporary network failure.
+    } finally {
+      checkingData = false;
+    }
+  }
+  document.addEventListener("visibilitychange",refreshData);
+  window.addEventListener("pageshow",event=>{if(event.persisted)refreshData();});
+  setInterval(refreshData,5*60*1000);
   root.hidden = false;
   document.getElementById("dashboard-loading").hidden = true;
 })().catch(() => {
