@@ -41,7 +41,8 @@
   const months = [...new Set(data.map(row => row[0]))].sort();
   const currentYear = kyivMinute().slice(0,4);
   const years = [...new Set(months.map(value => value.slice(0,4)))].sort().reverse();
-  const defaultYear = years.includes(currentYear) ? currentYear : years[0];
+  const preferredYear = String(Math.max(Number(currentYear), 2027));
+  const defaultYear = years.includes(preferredYear) ? preferredYear : years[0];
   const faculties = [...new Set(data.map(row => row[1]))].sort((a,b) => a.localeCompare(b,"uk"));
   const specialtyGroup = value => /^(?:\d{2}\.\d{2}\.\d{2}|\d{6})(?:\s|$)/.test(value) ? 0
     : /^\d{3}(?:\s|$)/.test(value) ? 1 : /^[A-ZА-ЯІЇЄҐ]\d/iu.test(value) ? 2 : 3;
